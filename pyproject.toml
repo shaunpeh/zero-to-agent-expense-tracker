@@ -1,0 +1,16 @@
+[project]
+name = "expense-tracker"
+version = "0.1.0"
+description = "A small command-line expense tracker that stores expenses in a CSV file."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
