@@ -13,6 +13,30 @@ def month_key(day: date) -> str:
     return f"{day.year}-{day.month:02d}"
 
 
+def month_range(month: str) -> tuple[date, date]:
+    """The first day of a 'YYYY-MM' month and the first day of the month after it."""
+    try:
+        year, mon = (int(part) for part in month.split("-"))
+        start = date(year, mon, 1)
+    except ValueError:
+        raise ValueError(f"not a valid month (use YYYY-MM): {month!r}") from None
+    end = date(year, mon % 12 + 1, 1)
+    return start, end
+
+
+def filter_expenses(
+    expenses: Iterable[Expense], month: str | None = None, category: str | None = None
+) -> list[Expense]:
+    """Keep only the expenses in the given month and/or category."""
+    result = list(expenses)
+    if month:
+        start, end = month_range(month)
+        result = [e for e in result if start <= e.date < end]
+    if category:
+        result = [e for e in result if e.category == category.strip().lower()]
+    return result
+
+
 def totals_by_category(expenses: Iterable[Expense]) -> dict[str, Decimal]:
     """Total spent per category, biggest first."""
     totals: dict[str, Decimal] = defaultdict(Decimal)

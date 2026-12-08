@@ -24,11 +24,23 @@ def build_parser() -> argparse.ArgumentParser:
     add.add_argument("--note", default="", help="optional description")
     add.add_argument("--date", help="YYYY-MM-DD (default: today)")
 
-    commands.add_parser("list", help="show expenses")
+    lst = commands.add_parser("list", help="show expenses")
+    add_filters(lst)
 
     rep = commands.add_parser("report", help="show totals")
     rep.add_argument("--by", choices=["category", "month"], default="category")
+    add_filters(rep)
     return parser
+
+
+def add_filters(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--month", help="only this month, YYYY-MM")
+    parser.add_argument("--category", help="only this category")
+
+
+def load_filtered(args: argparse.Namespace) -> list[Expense]:
+    expenses = storage.load(args.file)
+    return report.filter_expenses(expenses, month=args.month, category=args.category)
 
 
 def cmd_add(args: argparse.Namespace) -> None:
@@ -43,7 +55,7 @@ def cmd_add(args: argparse.Namespace) -> None:
 
 
 def cmd_list(args: argparse.Namespace) -> None:
-    expenses = storage.load(args.file)
+    expenses = load_filtered(args)
     if not expenses:
         print("No expenses found.")
         return
@@ -52,7 +64,7 @@ def cmd_list(args: argparse.Namespace) -> None:
 
 
 def cmd_report(args: argparse.Namespace) -> None:
-    expenses = storage.load(args.file)
+    expenses = load_filtered(args)
     if args.by == "month":
         print(report.format_table(report.totals_by_month(expenses), "Month"))
     else:

@@ -48,3 +48,19 @@ def test_report_by_month(csv_file, capsys):
     main(["--file", str(csv_file), "report", "--by", "month"])
     out = capsys.readouterr().out
     assert "2026-10" in out and "2026-11" in out
+
+
+def test_list_filtered_by_month(csv_file, capsys):
+    main(["--file", str(csv_file), "add", "10", "coffee", "--date", "2026-10-30"])
+    main(["--file", str(csv_file), "add", "20", "coffee", "--date", "2026-11-01"])
+    capsys.readouterr()
+
+    main(["--file", str(csv_file), "list", "--month", "2026-10"])
+    out = capsys.readouterr().out
+    assert "2026-10-30" in out
+    assert "2026-11-01" not in out
+
+
+def test_report_bad_month_is_an_error(csv_file, capsys):
+    assert main(["--file", str(csv_file), "report", "--month", "Nov"]) == 1
+    assert "YYYY-MM" in capsys.readouterr().err

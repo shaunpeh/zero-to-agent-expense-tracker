@@ -1,6 +1,8 @@
 from datetime import date
 from decimal import Decimal
 
+import pytest
+
 from expenses import report
 from expenses.models import Expense
 
@@ -14,6 +16,30 @@ EXPENSES = [
 
 def test_month_key_pads_month():
     assert report.month_key(date(2026, 3, 9)) == "2026-03"
+
+
+def test_month_range():
+    assert report.month_range("2026-11") == (date(2026, 11, 1), date(2026, 12, 1))
+
+
+def test_month_range_rejects_bad_month():
+    with pytest.raises(ValueError, match="YYYY-MM"):
+        report.month_range("November")
+
+
+def test_filter_by_month():
+    november = report.filter_expenses(EXPENSES, month="2026-11")
+    assert [e.date.day for e in november] == [2, 9, 30]
+
+
+def test_filter_by_category_ignores_case():
+    coffee = report.filter_expenses(EXPENSES, category="Coffee")
+    assert [e.amount for e in coffee] == [Decimal("10.00"), Decimal("4.50")]
+
+
+def test_filter_by_month_and_category():
+    result = report.filter_expenses(EXPENSES, month="2026-11", category="coffee")
+    assert [e.amount for e in result] == [Decimal("4.50")]
 
 
 def test_totals_by_category_biggest_first():
