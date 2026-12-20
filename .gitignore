@@ -20,3 +20,7 @@ expenses-budgets.csv
 .vscode/
 .idea/
 .DS_Store
+
+# Secrets and personal Claude Code settings
+.env
+.claude/settings.local.json
