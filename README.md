@@ -31,7 +31,9 @@ Budgets are kept in a second CSV next to the expenses file (`expenses.csv` uses
 budget applies to every month. When an expense you add puts its category over
 budget for that expense's month, `add` prints a warning, but still saves the
 expense. `report --month YYYY-MM` shows each category's budget and how much is
-left.
+left. Its TOTAL row adds up only the categories that have a budget, so its
+Spent, Budget and Left can be compared directly; the ALL SPENDING row below it
+is everything spent that month.
 
 Run `python -m expenses --help` (or `add --help`, etc.) for every option.
 

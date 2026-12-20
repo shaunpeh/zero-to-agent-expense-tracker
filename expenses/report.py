@@ -65,7 +65,7 @@ def format_budget_table(totals: dict[str, Decimal], budgets: dict[str, Decimal])
     categories = list(totals) + sorted(c for c in budgets if c not in totals)
     if not categories:
         return "No expenses found."
-    width = max(len("Category"), len("TOTAL"), *(len(c) for c in categories))
+    width = max(len("Category"), len(ALL_SPENDING), *(len(c) for c in categories))
     rule = "-" * (width + 36)
     lines = [f"{'Category':<{width}}  {'Spent':>10}  {'Budget':>10}  {'Left':>10}", rule]
     for category in categories:
@@ -74,14 +74,25 @@ def format_budget_table(totals: dict[str, Decimal], budgets: dict[str, Decimal])
         if budget is None:
             lines.append(f"{category:<{width}}  {spent:>10,.2f}  {'-':>10}  {'-':>10}")
         else:
-            left = budget - spent
-            line = f"{category:<{width}}  {spent:>10,.2f}  {budget:>10,.2f}  {left:>10,.2f}"
-            lines.append(line + ("  OVER" if left < 0 else ""))
+            lines.append(_budget_row(category, spent, budget, width))
     lines.append(rule)
-    total_spent = sum(totals.values(), Decimal())
-    total_budget = sum((budgets[c] for c in categories if c in budgets), Decimal())
-    lines.append(f"{'TOTAL':<{width}}  {total_spent:>10,.2f}  {total_budget:>10,.2f}")
+    # TOTAL covers only budgeted categories, so Spent, Budget and Left line up.
+    budgeted = [c for c in categories if c in budgets]
+    total_spent = sum((totals.get(c, Decimal()) for c in budgeted), Decimal())
+    total_budget = sum((budgets[c] for c in budgeted), Decimal())
+    lines.append(_budget_row("TOTAL", total_spent, total_budget, width))
+    all_spent = sum(totals.values(), Decimal())
+    lines.append(f"{ALL_SPENDING:<{width}}  {all_spent:>10,.2f}")
     return "\n".join(lines)
+
+
+ALL_SPENDING = "ALL SPENDING"
+
+
+def _budget_row(label: str, spent: Decimal, budget: Decimal, width: int) -> str:
+    left = budget - spent
+    line = f"{label:<{width}}  {spent:>10,.2f}  {budget:>10,.2f}  {left:>10,.2f}"
+    return line + ("  OVER" if left < 0 else "")
 
 
 def format_table(totals: dict[str, Decimal], heading: str) -> str:

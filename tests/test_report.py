@@ -79,14 +79,24 @@ def test_format_budget_table_rows():
     assert rows["coffee"] == ["4.50", "30.00", "25.50"]
     assert rows["rent"] == ["1,450.00", "-", "-"]
     assert rows["transport"] == ["0.00", "60.00", "60.00"]
-    assert rows["TOTAL"] == ["1,867.00", "490.00"]
+    # TOTAL only counts budgeted categories (groceries, coffee, transport), not rent.
+    assert rows["TOTAL"] == ["417.00", "490.00", "73.00"]
+    assert table.splitlines()[-1].split() == ["ALL", "SPENDING", "1,867.00"]
+
+
+def test_format_budget_table_total_over_budget():
+    table = report.format_budget_table(
+        {"groceries": Decimal("120"), "rent": Decimal("1450")}, {"groceries": Decimal("100")}
+    )
+    total = next(line for line in table.splitlines() if line.startswith("TOTAL"))
+    assert total.split() == ["TOTAL", "120.00", "100.00", "-20.00", "OVER"]
 
 
 def test_format_budget_table_order_spent_then_unspent_budgets():
     table = report.format_budget_table(
         {"rent": Decimal("1450"), "coffee": Decimal("4.5")}, {"transport": Decimal("60")}
     )
-    labels = [line.split()[0] for line in table.splitlines()[2:-2]]
+    labels = [line.split()[0] for line in table.splitlines()[2:-3]]
     assert labels == ["rent", "coffee", "transport"]
 
 
