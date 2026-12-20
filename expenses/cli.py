@@ -1,11 +1,11 @@
-"""Command-line interface: python -m expenses [--file PATH] {add,list,report,budget}."""
+"""Command-line interface: python -m expenses [--file PATH] {add,list,report,budget,import}."""
 
 import argparse
 import sys
 from datetime import date
 from pathlib import Path
 
-from expenses import __version__, budgets, report, storage
+from expenses import __version__, budgets, importer, report, storage
 from expenses.models import Expense, normalise_category, parse_amount, parse_date
 
 DEFAULT_FILE = Path("expenses.csv")
@@ -38,6 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
     bud_set.add_argument("category", help="e.g. groceries")
     bud_set.add_argument("amount", help="e.g. 400")
     budget_actions.add_parser("list", help="show every budget")
+
+    imp = commands.add_parser("import", help="add the debits from a bank statement CSV")
+    imp.add_argument("statement", type=Path, help="the bank statement CSV file")
+    imp.add_argument("--bank", choices=sorted(importer.BANKS), required=True, help="its format")
+    imp.add_argument("--dry-run", action="store_true", help="show what would be imported")
     return parser
 
 
@@ -116,7 +121,26 @@ def cmd_budget(args: argparse.Namespace) -> None:
         print(report.format_table(current, "Category") if current else "No budgets set.")
 
 
-COMMANDS = {"add": cmd_add, "list": cmd_list, "report": cmd_report, "budget": cmd_budget}
+def cmd_import(args: argparse.Namespace) -> None:
+    existing = storage.load(args.file)
+    incoming = importer.BANKS[args.bank](args.statement)
+    new = importer.new_only(existing, incoming)
+    for e in new:
+        print(f"{e.date}  {e.amount:>9,.2f}  {e.category:<14} {e.note}")
+    if not args.dry_run and new:
+        storage.save(args.file, existing + new)
+    verb = "Would import" if args.dry_run else "Imported"
+    skipped = len(incoming) - len(new)
+    print(f"{verb} {len(new)} expense(s), skipped {skipped} already present.")
+
+
+COMMANDS = {
+    "add": cmd_add,
+    "list": cmd_list,
+    "report": cmd_report,
+    "budget": cmd_budget,
+    "import": cmd_import,
+}
 
 
 def main(argv: list[str] | None = None) -> int:

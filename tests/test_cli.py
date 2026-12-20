@@ -181,3 +181,54 @@ def test_missing_column_in_budgets_is_an_error_not_a_traceback(csv_file, capsys)
     csv_file.with_name("expenses-budgets.csv").write_text("category\ncoffee\n", encoding="utf-8")
     assert main(["--file", str(csv_file), "budget", "list"]) == 1
     assert "missing column(s): amount" in capsys.readouterr().err
+
+
+STATEMENT = "data/sample-statement.csv"
+
+
+def import_args(csv_file, *extra):
+    return ["--file", str(csv_file), "import", STATEMENT, "--bank", "simple", *extra]
+
+
+def test_import_adds_debits(csv_file, capsys):
+    assert main(import_args(csv_file)) == 0
+    assert "Imported 6 expense(s), skipped 0 already present." in capsys.readouterr().out
+    assert len(storage.load(csv_file)) == 6
+
+
+def test_import_twice_skips_everything(csv_file, capsys):
+    main(import_args(csv_file))
+    capsys.readouterr()
+    assert main(import_args(csv_file)) == 0
+    assert "Imported 0 expense(s), skipped 6 already present." in capsys.readouterr().out
+    assert len(storage.load(csv_file)) == 6
+
+
+def test_import_skips_expenses_typed_in_by_hand(csv_file, capsys):
+    main(["--file", str(csv_file), "add", "88.15", "groceries", "--date", "2026-12-02",
+          "--note", "Weekly shop"])  # fmt: skip
+    capsys.readouterr()
+    assert main(import_args(csv_file)) == 0
+    assert "Imported 5 expense(s), skipped 1 already present." in capsys.readouterr().out
+    notes = [e.note for e in storage.load(csv_file)]
+    assert "Weekly shop" in notes
+    assert "WOOLWORTHS 1234 SYDNEY" not in notes
+
+
+def test_import_dry_run_writes_nothing(csv_file, capsys):
+    assert main(import_args(csv_file, "--dry-run")) == 0
+    out = capsys.readouterr().out
+    assert "Would import 6 expense(s), skipped 0 already present." in out
+    assert "uncategorised" in out
+    assert not csv_file.exists()
+
+
+def test_import_needs_a_bank(csv_file):
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--file", str(csv_file), "import", STATEMENT])
+    assert exit_info.value.code == 2
+
+
+def test_import_missing_statement_is_an_error(csv_file, capsys):
+    assert main(["--file", str(csv_file), "import", "nope.csv", "--bank", "simple"]) == 1
+    assert "nope.csv" in capsys.readouterr().err

@@ -35,6 +35,22 @@ left. Its TOTAL row adds up only the categories that have a budget, so its
 Spent, Budget and Left can be compared directly; the ALL SPENDING row below it
 is everything spent that month.
 
+### Import a bank statement
+
+```bash
+python -m expenses import statement.csv --bank simple --dry-run   # show what would be added
+python -m expenses import statement.csv --bank simple
+```
+
+`--bank simple` reads a statement with `Transaction Date` (DD/MM/YYYY), `Description`,
+`Debit` and `Credit` columns, like `data/sample-statement.csv`. Each debit becomes an expense,
+with the bank's description as its note. Credits (salary, refunds), whose Debit is blank or
+zero, are skipped. The category comes from whole-word keywords in the description (for
+example `WOOLWORTHS` is groceries), and is
+`uncategorised` when no keyword matches. A debit is skipped when the expenses file already
+has an expense with the same date and amount, so expenses you typed in yourself aren't added
+twice and importing the same statement again adds nothing.
+
 Run `python -m expenses --help` (or `add --help`, etc.) for every option, and
 `python -m expenses --version` to see which version you have.
 
