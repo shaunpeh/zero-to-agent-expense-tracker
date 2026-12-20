@@ -38,6 +38,17 @@ is everything spent that month.
 Run `python -m expenses --help` (or `add --help`, etc.) for every option, and
 `python -m expenses --version` to see which version you have.
 
+## When a file is wrong
+
+If a row in an expenses or budgets CSV is missing a value, or a column is missing from the
+header, the command stops with one line naming the file and the row, and exits with code 1:
+
+```
+error: expenses.csv, line 2: missing value(s) for category
+```
+
+Fix the row in any text editor or spreadsheet, then run the command again.
+
 ## MCP server
 
 `mcp_server.py` is a small, read-only [MCP](https://modelcontextprotocol.io) server over an
