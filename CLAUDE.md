@@ -8,12 +8,12 @@ A command-line expense tracker that uses only the Python standard library (Pytho
 
 ## Commands
 
-```bash
-uv run pytest                                   # all tests (or plain `pytest` inside a venv with pytest installed)
-uv run pytest tests/test_report.py              # one file
-uv run pytest tests/test_cli.py::test_add_then_list   # one test
+Always use `python3`, never `python`: on many machines `python` doesn't exist.
 
-python -m expenses --file data/sample.csv list|report|add|budget ...   # run against the sample data
+```bash
+python3 -m pytest -q                                # all tests: run them after every change
+python3 -m pytest tests/test_report.py              # one file
+python3 -m expenses --file data/sample.csv report --month 2026-11   # try it on the sample data
 ```
 
 Run the CLI from the repo root. Leaving out `--file` reads and writes `./expenses.csv`, which is gitignored personal data, so pass `--file` (the sample data or a temp path) when trying things out. pytest is set up in `pyproject.toml` (`testpaths = ["tests"]`, `pythonpath = ["."]`), so no install step is needed.
