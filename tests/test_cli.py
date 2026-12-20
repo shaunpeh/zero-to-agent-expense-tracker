@@ -1,12 +1,19 @@
 import pytest
 
-from expenses import storage
+from expenses import __version__, storage
 from expenses.cli import main
 
 
 @pytest.fixture
 def csv_file(tmp_path):
     return tmp_path / "expenses.csv"
+
+
+def test_version(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--version"])
+    assert exit_info.value.code == 0
+    assert capsys.readouterr().out.strip() == f"expenses {__version__}"
 
 
 def test_add_then_list(csv_file, capsys):

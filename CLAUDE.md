@@ -18,7 +18,7 @@ python3 -m expenses --file data/sample.csv report --month 2026-11   # try it on 
 
 Run the CLI from the repo root. Leaving out `--file` reads and writes `./expenses.csv`, which is gitignored personal data, so pass `--file` (the sample data or a temp path) when trying things out. pytest is set up in `pyproject.toml` (`testpaths = ["tests"]`, `pythonpath = ["."]`), so no install step is needed.
 
-There is no linter or formatter configured.
+Formatting: a hook in `.claude/settings.json` runs `ruff format` (line length 100, set in `pyproject.toml`) after every edit.
 
 ## Architecture
 

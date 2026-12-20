@@ -5,7 +5,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from expenses import budgets, report, storage
+from expenses import __version__, budgets, report, storage
 from expenses.models import Expense, normalise_category, parse_amount, parse_date
 
 DEFAULT_FILE = Path("expenses.csv")
@@ -16,6 +16,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--file", type=Path, default=DEFAULT_FILE, help="CSV file to use (default: expenses.csv)"
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
     add = commands.add_parser("add", help="record a new expense")

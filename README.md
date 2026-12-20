@@ -35,7 +35,8 @@ left. Its TOTAL row adds up only the categories that have a budget, so its
 Spent, Budget and Left can be compared directly; the ALL SPENDING row below it
 is everything spent that month.
 
-Run `python -m expenses --help` (or `add --help`, etc.) for every option.
+Run `python -m expenses --help` (or `add --help`, etc.) for every option, and
+`python -m expenses --version` to see which version you have.
 
 ## Test it
 
