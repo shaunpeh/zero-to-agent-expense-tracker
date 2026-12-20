@@ -20,7 +20,7 @@ def month_range(month: str) -> tuple[date, date]:
         start = date(year, mon, 1)
     except ValueError:
         raise ValueError(f"not a valid month (use YYYY-MM): {month!r}") from None
-    end = date(year, mon % 12 + 1, 1)
+    end = date(year + mon // 12, mon % 12 + 1, 1)
     return start, end
 
 
@@ -51,6 +51,37 @@ def totals_by_month(expenses: Iterable[Expense]) -> dict[str, Decimal]:
     for expense in expenses:
         totals[month_key(expense.date)] += expense.amount
     return dict(sorted(totals.items()))
+
+
+def month_spent(expenses: Iterable[Expense], month: str, category: str) -> Decimal:
+    """Total spent in one category during one 'YYYY-MM' month."""
+    return sum(
+        (e.amount for e in filter_expenses(expenses, month=month, category=category)), Decimal()
+    )
+
+
+def format_budget_table(totals: dict[str, Decimal], budgets: dict[str, Decimal]) -> str:
+    """Render spending against budgets: Category, Spent, Budget, Left (negative when over)."""
+    categories = list(totals) + sorted(c for c in budgets if c not in totals)
+    if not categories:
+        return "No expenses found."
+    width = max(len("Category"), len("TOTAL"), *(len(c) for c in categories))
+    rule = "-" * (width + 36)
+    lines = [f"{'Category':<{width}}  {'Spent':>10}  {'Budget':>10}  {'Left':>10}", rule]
+    for category in categories:
+        spent = totals.get(category, Decimal())
+        budget = budgets.get(category)
+        if budget is None:
+            lines.append(f"{category:<{width}}  {spent:>10,.2f}  {'-':>10}  {'-':>10}")
+        else:
+            left = budget - spent
+            line = f"{category:<{width}}  {spent:>10,.2f}  {budget:>10,.2f}  {left:>10,.2f}"
+            lines.append(line + ("  OVER" if left < 0 else ""))
+    lines.append(rule)
+    total_spent = sum(totals.values(), Decimal())
+    total_budget = sum((budgets[c] for c in categories if c in budgets), Decimal())
+    lines.append(f"{'TOTAL':<{width}}  {total_spent:>10,.2f}  {total_budget:>10,.2f}")
+    return "\n".join(lines)
 
 
 def format_table(totals: dict[str, Decimal], heading: str) -> str:

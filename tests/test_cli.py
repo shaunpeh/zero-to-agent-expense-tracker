@@ -1,5 +1,6 @@
 import pytest
 
+from expenses import storage
 from expenses.cli import main
 
 
@@ -59,6 +60,97 @@ def test_list_filtered_by_month(csv_file, capsys):
     out = capsys.readouterr().out
     assert "2026-10-30" in out
     assert "2026-11-01" not in out
+
+
+def test_budget_set_then_list(csv_file, capsys):
+    assert main(["--file", str(csv_file), "budget", "set", "Groceries", "400"]) == 0
+    assert "Budget for groceries set to 400.00 a month." in capsys.readouterr().out
+    assert (csv_file.parent / "expenses-budgets.csv").exists()
+
+    assert main(["--file", str(csv_file), "budget", "list"]) == 0
+    out = capsys.readouterr().out
+    assert "groceries" in out and "400.00" in out
+
+
+def test_budget_list_empty(csv_file, capsys):
+    main(["--file", str(csv_file), "budget", "list"])
+    assert capsys.readouterr().out.strip() == "No budgets set."
+
+
+def test_budget_set_rejects_bad_amount(csv_file, capsys):
+    assert main(["--file", str(csv_file), "budget", "set", "groceries", "0"]) == 1
+    assert "amount must be positive" in capsys.readouterr().err
+
+
+def test_add_under_budget_does_not_warn(csv_file, capsys):
+    main(["--file", str(csv_file), "budget", "set", "groceries", "100"])
+    assert main(["--file", str(csv_file), "add", "60", "groceries", "--date", "2026-11-02"]) == 0
+    assert main(["--file", str(csv_file), "add", "40", "groceries", "--date", "2026-11-03"]) == 0
+    assert capsys.readouterr().err == ""
+
+
+def test_add_over_budget_warns_and_still_saves(csv_file, capsys):
+    main(["--file", str(csv_file), "budget", "set", "groceries", "100"])
+    main(["--file", str(csv_file), "add", "60", "groceries", "--date", "2026-11-02"])
+    capsys.readouterr()
+
+    assert main(["--file", str(csv_file), "add", "50", "groceries", "--date", "2026-11-03"]) == 0
+    captured = capsys.readouterr()
+    assert "Added 50.00 to groceries" in captured.out
+    assert captured.err.strip() == (
+        "warning: groceries is 10.00 over its 100.00 budget for 2026-11 (spent 110.00)."
+    )
+    assert len(storage.load(csv_file)) == 2
+
+
+def test_add_checks_the_expenses_own_month(csv_file, capsys):
+    main(["--file", str(csv_file), "budget", "set", "groceries", "100"])
+    main(["--file", str(csv_file), "add", "90", "groceries", "--date", "2026-10-15"])
+    main(["--file", str(csv_file), "add", "90", "groceries", "--date", "2026-11-15"])
+    assert capsys.readouterr().err == ""
+
+
+def test_add_over_budget_in_december(csv_file, capsys):
+    main(["--file", str(csv_file), "budget", "set", "coffee", "10"])
+    main(["--file", str(csv_file), "add", "6", "coffee", "--date", "2026-12-20"])
+    main(["--file", str(csv_file), "add", "6", "coffee", "--date", "2026-12-21"])
+    assert "2.00 over its 10.00 budget for 2026-12" in capsys.readouterr().err
+
+
+def test_add_without_budget_does_not_warn(csv_file, capsys):
+    main(["--file", str(csv_file), "budget", "set", "groceries", "1"])
+    main(["--file", str(csv_file), "add", "500", "rent", "--date", "2026-11-01"])
+    assert capsys.readouterr().err == ""
+
+
+def test_monthly_report_shows_budgets(csv_file, capsys):
+    main(["--file", str(csv_file), "budget", "set", "groceries", "100"])
+    main(["--file", str(csv_file), "add", "120", "groceries", "--date", "2026-11-02"])
+    main(["--file", str(csv_file), "add", "80", "groceries", "--date", "2026-12-02"])
+    capsys.readouterr()
+
+    main(["--file", str(csv_file), "report", "--month", "2026-11"])
+    out = capsys.readouterr().out
+    assert "Budget" in out
+    groceries = next(line for line in out.splitlines() if line.startswith("groceries"))
+    assert groceries.split() == ["groceries", "120.00", "100.00", "-20.00", "OVER"]
+
+
+def test_report_without_month_has_no_budget_column(csv_file, capsys):
+    main(["--file", str(csv_file), "budget", "set", "groceries", "100"])
+    main(["--file", str(csv_file), "add", "120", "groceries", "--date", "2026-11-02"])
+    capsys.readouterr()
+
+    main(["--file", str(csv_file), "report"])
+    assert "Budget" not in capsys.readouterr().out
+
+
+def test_monthly_report_without_budgets_is_unchanged(csv_file, capsys):
+    main(["--file", str(csv_file), "add", "120", "groceries", "--date", "2026-11-02"])
+    capsys.readouterr()
+
+    main(["--file", str(csv_file), "report", "--month", "2026-11"])
+    assert "Budget" not in capsys.readouterr().out
 
 
 def test_report_bad_month_is_an_error(csv_file, capsys):

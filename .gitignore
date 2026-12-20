@@ -12,8 +12,9 @@ venv/
 # Tools
 .pytest_cache/
 
-# Your own expenses (the sample data in data/sample.csv is tracked)
+# Your own expenses and budgets (the sample data in data/ is tracked)
 expenses.csv
+expenses-budgets.csv
 
 # Editors and OS
 .vscode/

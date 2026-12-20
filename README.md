@@ -15,11 +15,23 @@ python -m expenses --file data/sample.csv list
 python -m expenses --file data/sample.csv list --month 2026-11 --category groceries
 python -m expenses --file data/sample.csv report
 python -m expenses --file data/sample.csv report --by month
+python -m expenses --file data/sample.csv report --month 2026-11   # spending against budgets
 
 # Track your own expenses (stored in expenses.csv by default)
 python -m expenses add 4.50 coffee --note "Flat white"
 python -m expenses add 82.10 groceries --date 2026-12-01
+
+# Monthly budgets per category
+python -m expenses budget set groceries 400
+python -m expenses budget list
 ```
+
+Budgets are kept in a second CSV next to the expenses file (`expenses.csv` uses
+`expenses-budgets.csv`; `data/sample.csv` uses `data/sample-budgets.csv`). Each
+budget applies to every month. When an expense you add puts its category over
+budget for that expense's month, `add` prints a warning, but still saves the
+expense. `report --month YYYY-MM` shows each category's budget and how much is
+left.
 
 Run `python -m expenses --help` (or `add --help`, etc.) for every option.
 
@@ -46,7 +58,8 @@ pytest
 expenses/
   models.py    the Expense dataclass and input parsing
   storage.py   reading and writing the CSV file
-  report.py    filtering and totals by category or month
+  budgets.py   reading and writing monthly budgets per category
+  report.py    filtering, totals by category or month, and budget tables
   cli.py       the command-line interface (argparse)
 tests/         pytest tests
 data/          sample data
