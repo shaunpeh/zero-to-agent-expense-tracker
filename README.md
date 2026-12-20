@@ -38,6 +38,19 @@ is everything spent that month.
 Run `python -m expenses --help` (or `add --help`, etc.) for every option, and
 `python -m expenses --version` to see which version you have.
 
+## MCP server
+
+`mcp_server.py` is a small, read-only [MCP](https://modelcontextprotocol.io) server over an
+expenses CSV, for AI tools such as Claude Code. It needs [uv](https://docs.astral.sh/uv/), which
+installs its one dependency (`mcp`) for the script alone:
+
+```bash
+uv run mcp_server.py data/sample.csv
+```
+
+`.mcp.json` registers it for Claude Code at project scope (made with
+`claude mcp add --scope project expenses -- uv run mcp_server.py data/sample.csv`).
+
 ## Test it
 
 With [uv](https://docs.astral.sh/uv/):

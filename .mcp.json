@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "expenses": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "mcp_server.py",
+        "data/sample.csv"
+      ],
+      "env": {}
+    }
+  }
+}
