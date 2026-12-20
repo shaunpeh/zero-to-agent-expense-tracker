@@ -29,6 +29,10 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHin
 
 def load_filtered(month: str, category: str | None = None) -> list[Expense]:
     """Read the CSV afresh on every call, so the tools see expenses added since startup."""
+    # report.filter_expenses skips the month filter when month is empty, which would turn these
+    # monthly tools into all-time totals without saying so.
+    if not month.strip():
+        raise ToolError("month is required (use YYYY-MM)")
     try:
         return report.filter_expenses(storage.load(csv_path), month=month, category=category)
     except ValueError as exc:

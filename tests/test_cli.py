@@ -32,6 +32,12 @@ def test_add_rejects_bad_amount(csv_file, capsys):
     assert not csv_file.exists()
 
 
+def test_add_rejects_nan_amount(csv_file, capsys):
+    assert main(["--file", str(csv_file), "add", "NaN", "food"]) == 1
+    assert "not a valid amount" in capsys.readouterr().err
+    assert not csv_file.exists()
+
+
 def test_list_empty(csv_file, capsys):
     main(["--file", str(csv_file), "list"])
     assert capsys.readouterr().out.strip() == "No expenses found."

@@ -20,9 +20,18 @@ def parse_amount(text: str) -> Decimal:
         amount = Decimal(cleaned)
     except InvalidOperation:
         raise ValueError(f"not a valid amount: {text!r}") from None
+    # Decimal accepts 'NaN' and 'Infinity'; comparing or rounding them raises InvalidOperation.
+    if not amount.is_finite():
+        raise ValueError(f"not a valid amount: {text!r}")
+    try:
+        amount = amount.quantize(Decimal("0.01"))
+    except InvalidOperation:
+        # Too many digits to round to cents within Decimal's default precision.
+        raise ValueError(f"amount is too large: {text!r}") from None
+    # Check after rounding, so that e.g. 0.001 (which rounds to 0.00) is rejected too.
     if amount <= 0:
         raise ValueError(f"amount must be positive: {text!r}")
-    return amount.quantize(Decimal("0.01"))
+    return amount
 
 
 def parse_date(text: str) -> date:
