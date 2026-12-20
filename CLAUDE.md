@@ -34,3 +34,7 @@ Data moves in one direction: `cli.py` → `storage.py` / `budgets.py` (CSV I/O) 
 ## Tests
 
 CLI tests call `main([...argv])` directly and check its return code and `capsys` output, using a `tmp_path` CSV. Use the same pattern rather than running subprocesses. If you change user-facing behaviour, also update the examples in README.md.
+
+## Editing
+
+Change files with the Edit tool, not with Python scripts in Bash, so every change shows up as a diff.
