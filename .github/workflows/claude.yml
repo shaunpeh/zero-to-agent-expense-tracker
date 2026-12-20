@@ -1,0 +1,33 @@
+name: Claude
+
+# Claude answers when someone mentions @claude in a comment.
+# issue_comment covers comments on issues and on the conversation tab of pull requests;
+# pull_request_review_comment covers inline comments on a pull request's diff.
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+jobs:
+  claude:
+    # Skip the job (and the runner) unless the comment actually mentions @claude.
+    # The action itself also only responds to users with write access to the repo.
+    if: contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push a branch when asked to fix something (needs review before merge)
+      issues: write # reply on issues
+      pull-requests: write # reply on pull requests
+      actions: read # read CI results on pull requests
+      id-token: write # OIDC token the action uses to authenticate as the Claude GitHub App
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Code
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
