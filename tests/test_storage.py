@@ -2,6 +2,8 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from expenses import storage
 from expenses.models import Expense
 
@@ -35,6 +37,34 @@ def test_add_appends_to_existing_file(tmp_path):
     storage.add(path, Expense(date(2026, 11, 1), Decimal("1.00"), "misc"))
     storage.add(path, Expense(date(2026, 11, 2), Decimal("2.00"), "misc"))
     assert [e.amount for e in storage.load(path)] == [Decimal("1.00"), Decimal("2.00")]
+
+
+def test_load_rejects_missing_column(tmp_path):
+    path = tmp_path / "expenses.csv"
+    path.write_text("date,amount,note\n2026-11-01,5.00,x\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"missing column\(s\): category"):
+        storage.load(path)
+
+
+def test_load_rejects_short_row(tmp_path):
+    path = tmp_path / "expenses.csv"
+    path.write_text(
+        "date,amount,category,note\n2026-11-01,5.00,coffee,x\n2026-11-02,3.00\n", encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match=r"line 3: missing value\(s\) for category"):
+        storage.load(path)
+
+
+def test_load_allows_row_without_note(tmp_path):
+    path = tmp_path / "expenses.csv"
+    path.write_text("date,amount,category,note\n2026-11-01,5.00,coffee\n", encoding="utf-8")
+    assert storage.load(path)[0].note == ""
+
+
+def test_load_empty_file_returns_empty_list(tmp_path):
+    path = tmp_path / "expenses.csv"
+    path.write_text("", encoding="utf-8")
+    assert storage.load(path) == []
 
 
 def test_sample_data_loads():

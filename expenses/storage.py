@@ -6,6 +6,7 @@ from pathlib import Path
 from expenses.models import Expense, normalise_category, parse_amount, parse_date
 
 FIELDS = ["date", "amount", "category", "note"]
+REQUIRED = ["date", "amount", "category"]
 
 
 def load(path: Path) -> list[Expense]:
@@ -13,7 +14,30 @@ def load(path: Path) -> list[Expense]:
     if not path.exists():
         return []
     with path.open(newline="", encoding="utf-8") as f:
-        return [_from_row(row) for row in csv.DictReader(f)]
+        reader = csv.DictReader(f)
+        check_columns(path, reader.fieldnames, REQUIRED)
+        expenses = []
+        for row in reader:
+            check_row(path, reader.line_num, row, REQUIRED)
+            expenses.append(_from_row(row))
+        return expenses
+
+
+def check_columns(path: Path, header: list[str] | None, required: list[str]) -> None:
+    """Raise ValueError if the CSV header lacks a required column. An empty file is fine."""
+    if header is None:
+        return
+    missing = [name for name in required if name not in header]
+    if missing:
+        raise ValueError(f"{path}: missing column(s): {', '.join(missing)}")
+
+
+def check_row(path: Path, line: int, row: dict[str, str | None], required: list[str]) -> None:
+    """Raise ValueError if a row is too short to have a value for every required column."""
+    # DictReader fills the fields of a short row with None.
+    missing = [name for name in required if row.get(name) is None]
+    if missing:
+        raise ValueError(f"{path}, line {line}: missing value(s) for {', '.join(missing)}")
 
 
 def save(path: Path, expenses: list[Expense]) -> None:

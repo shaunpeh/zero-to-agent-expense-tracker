@@ -45,5 +45,19 @@ def test_load_rejects_bad_amount(tmp_path):
         budgets.load(path)
 
 
+def test_load_rejects_missing_column(tmp_path):
+    path = tmp_path / "budgets.csv"
+    path.write_text("category\ngroceries\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"missing column\(s\): amount"):
+        budgets.load(path)
+
+
+def test_load_rejects_short_row(tmp_path):
+    path = tmp_path / "budgets.csv"
+    path.write_text("category,amount\ngroceries\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"line 2: missing value\(s\) for amount"):
+        budgets.load(path)
+
+
 def test_sample_budgets_load():
     assert budgets.load(SAMPLE)["groceries"] == Decimal("150.00")

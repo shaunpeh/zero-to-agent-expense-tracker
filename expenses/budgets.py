@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from expenses.models import normalise_category, parse_amount
+from expenses.storage import check_columns, check_row
 
 FIELDS = ["category", "amount"]
 
@@ -19,10 +20,13 @@ def load(path: Path) -> dict[str, Decimal]:
     if not path.exists():
         return {}
     with path.open(newline="", encoding="utf-8") as f:
-        return {
-            normalise_category(row["category"]): parse_amount(row["amount"])
-            for row in csv.DictReader(f)
-        }
+        reader = csv.DictReader(f)
+        check_columns(path, reader.fieldnames, FIELDS)
+        budgets = {}
+        for row in reader:
+            check_row(path, reader.line_num, row, FIELDS)
+            budgets[normalise_category(row["category"])] = parse_amount(row["amount"])
+        return budgets
 
 
 def save(path: Path, budgets: dict[str, Decimal]) -> None:

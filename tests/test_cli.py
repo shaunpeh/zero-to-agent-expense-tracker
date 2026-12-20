@@ -169,3 +169,15 @@ def test_monthly_report_without_budgets_is_unchanged(csv_file, capsys):
 def test_report_bad_month_is_an_error(csv_file, capsys):
     assert main(["--file", str(csv_file), "report", "--month", "Nov"]) == 1
     assert "YYYY-MM" in capsys.readouterr().err
+
+
+def test_short_row_in_expenses_is_an_error_not_a_traceback(csv_file, capsys):
+    csv_file.write_text("date,amount,category,note\n2026-11-01,5.00\n", encoding="utf-8")
+    assert main(["--file", str(csv_file), "list"]) == 1
+    assert "line 2: missing value(s) for category" in capsys.readouterr().err
+
+
+def test_missing_column_in_budgets_is_an_error_not_a_traceback(csv_file, capsys):
+    csv_file.with_name("expenses-budgets.csv").write_text("category\ncoffee\n", encoding="utf-8")
+    assert main(["--file", str(csv_file), "budget", "list"]) == 1
+    assert "missing column(s): amount" in capsys.readouterr().err
