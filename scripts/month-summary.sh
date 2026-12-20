@@ -31,8 +31,10 @@ json=$(claude -p "$prompt" \
     --output-format json \
     --tools Bash \
     --allowedTools "Bash($report_cmd)" \
+    --max-turns 5 \
+    --max-budget-usd 0.25 \
     --setting-sources project,local \
-    --strict-mcp-config) || status=$?
+    --strict-mcp-config < /dev/null) || status=$?
 
 # Print the summary and cost; fail if claude failed or reported an error.
 printf '%s' "$json" | python3 -c '
@@ -51,6 +53,13 @@ if data.get("is_error") or data.get("subtype") != "success":
         print(data["result"], file=sys.stderr)
     if cost is not None:
         print(f"Estimated cost: ${cost:.4f}", file=sys.stderr)
+    sys.exit(1)
+
+# A refused tool call still ends with subtype "success": the answer is then not a summary.
+denied = data.get("permission_denials") or []
+if denied:
+    names = ", ".join(d.get("tool_name", "?") for d in denied)
+    print(f"error: Claude was refused {len(denied)} tool call(s): {names}", file=sys.stderr)
     sys.exit(1)
 
 print(data.get("result", "").strip())
