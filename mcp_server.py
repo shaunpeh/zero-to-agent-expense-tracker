@@ -79,13 +79,18 @@ def budget_status(month: str) -> dict[str, dict[str, str]]:
         month: the month, as YYYY-MM (for example 2026-11).
     """
     totals = report.totals_by_category(load_filtered(month))
+    try:
+        monthly_budgets = budgets.load(budgets.path_for(csv_path))
+    except ValueError as exc:
+        # Same as load_filtered: a bad budgets row should reach the client as a ToolError.
+        raise ToolError(str(exc)) from exc
     return {
         category: {
             "spent": f"{totals.get(category, 0):.2f}",
             "budget": f"{budget:.2f}",
             "left": f"{budget - totals.get(category, 0):.2f}",
         }
-        for category, budget in budgets.load(budgets.path_for(csv_path)).items()
+        for category, budget in monthly_budgets.items()
     }
 
 
