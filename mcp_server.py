@@ -18,7 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from expenses import report, storage
+from expenses import budgets, report, storage
 from expenses.models import Expense
 
 server = MCPServer("expenses")
@@ -65,6 +65,24 @@ def totals_by_category(month: str) -> dict[str, str]:
     """
     totals = report.totals_by_category(load_filtered(month))
     return {category: f"{total:.2f}" for category, total in totals.items()}
+
+
+@server.tool(annotations=READ_ONLY)
+def budget_status(month: str) -> dict[str, dict[str, str]]:
+    """Spent, budget and left for each category that has a budget, in one month.
+
+    Args:
+        month: the month, as YYYY-MM (for example 2026-11).
+    """
+    totals = report.totals_by_category(load_filtered(month))
+    return {
+        category: {
+            "spent": f"{totals.get(category, 0):.2f}",
+            "budget": f"{budget:.2f}",
+            "left": f"{budget - totals.get(category, 0):.2f}",
+        }
+        for category, budget in budgets.load(budgets.path_for(csv_path)).items()
+    }
 
 
 def main() -> None:
