@@ -22,6 +22,10 @@ def test_month_range():
     assert report.month_range("2026-11") == (date(2026, 11, 1), date(2026, 12, 1))
 
 
+def test_month_range_december_rolls_over_to_next_year():
+    assert report.month_range("2026-12") == (date(2026, 12, 1), date(2027, 1, 1))
+
+
 def test_month_range_rejects_bad_month():
     with pytest.raises(ValueError, match="YYYY-MM"):
         report.month_range("November")
